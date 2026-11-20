@@ -1,0 +1,14 @@
+{
+  "name": "opus-plugin",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenCode plugin that delegates a task to Claude Opus 4.6 through the local Antigravity CLI.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "check": "bash -n opus.sh"
+  },
+  "license": "ISC"
+}
