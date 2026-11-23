@@ -1,14 +1,15 @@
 {
-  "name": "opus-plugin",
-  "version": "1.0.0",
+  "name": "antigravity-plugin",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "OpenCode plugin that delegates a task to Claude Opus 4.6 through the local Antigravity CLI.",
+  "description": "OpenCode plugin that delegates a task to any Antigravity model through the local Antigravity CLI.",
   "exports": {
     ".": "./index.ts"
   },
   "scripts": {
-    "check": "bash -n opus.sh"
+    "check": "bash -n agy.sh && bun test",
+    "test": "bun test"
   },
   "license": "ISC"
 }
