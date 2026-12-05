@@ -14,6 +14,12 @@ The tools are `ask_opus`, `ask_sonnet`, `ask_gemini`, `ask_gpt` and `ask_model`.
 
 The mode comes from the session's agent: Plan mode gets `--mode plan` and the model only plans, Build mode gets `--mode accept-edits` and the model acts.
 
+## Context
+
+The delegated model cannot see the conversation, so the task has to carry everything it needs. A task that does not, like `implement`, is completed with the plan of the session: the plugin reads the last message of the plan agent and puts it in front of the task. A thin task in a session without a plan is refused, because the model would only guess what to do.
+
+The progress line says `with plan` when the plan came along. A task that already names its files and its goal is passed on as it is.
+
 ## Effort
 
 Antigravity names its models after the model and the thinking effort, so `gemini-3.8-flash-low` is Gemini at low effort and `claude-opus-4-6-thinking` is Claude Opus with thinking on. A delegation without an effort runs at the effort Antigravity picks for that model.
@@ -55,14 +61,31 @@ Registered as a path in the global OpenCode config, so it loads in every project
 
 The slash commands come with the plugin, so there is nothing else to install.
 
+The plugin takes one option, `timeout`, in minutes. It bounds a delegation, so a run that hangs is stopped instead of waiting forever:
+
+```jsonc
+{
+  "plugins": [
+    {
+      "package": "/Users/ankormoreankor/work/antigravity-plugin",
+      "options": { "timeout": 30 }
+    }
+  ]
+}
+```
+
+Without it a delegation runs for 30 minutes.
+
 ## Layout
 
 | File | Role |
 | --- | --- |
 | `index.ts` | The plugin: the tools, the prefix hook and the commands |
 | `models.ts` | The model families and the rules that turn a family into a model id |
-| `agy.sh` | The `agy` call: model, mode, effort, and the model list |
+| `context.ts` | The rules that tell a thin task from a task that stands on its own |
+| `agy.sh` | The `agy` call: model, mode, effort, timeout, and the model list |
 | `test/models.test.ts` | The resolution rules, under `bun test` |
+| `test/context.test.ts` | The task rules, under `bun test` |
 
 `agy.sh` reads its task from stdin, so nothing has to survive shell quoting.
 
@@ -82,16 +105,14 @@ Build mode runs the model with Antigravity's own tools, which do not read the pr
 
 One delegation runs at a time per project. A second call while one is in flight is refused, and a nested delegation is refused too.
 
+A delegation is bounded by the timeout. `agy` stops the turn itself and answers with what it has, and a run that ignores that is stopped by the plugin. Either way the whole process group is killed, so `agy` does not outlive the call and keeps writing to the project. The script removes the lock when it goes.
+
 ## Development
 
-The server reloads the plugin when `index.ts` changes. Editing `agy.sh` needs a restart, because the script is spawned fresh each time and the plugin process holds no reference to it:
-
-```sh
-opencode service restart
-```
-
-The rules in `models.ts` are covered by tests:
+The server reloads the plugin when `index.ts` changes. `agy.sh` is spawned fresh on every call, so an edit to it takes effect on the next delegation:
 
 ```sh
 bun test
 ```
+
+The rules in `models.ts` and `context.ts` are covered by tests.

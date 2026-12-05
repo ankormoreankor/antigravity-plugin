@@ -3,13 +3,16 @@
 # Delegate a task to a model through the local Antigravity CLI.
 #
 #   echo "review the chart wiring" | ./agy.sh --model claude-opus-4-6-thinking --mode plan
-#   ./agy.sh --model gemini-3.8-flash --effort low < task.md
+#   ./agy.sh --model gemini-3.8-flash --effort low --timeout 30m < task.md
 #   ./agy.sh --list
 #
 # The task comes from stdin so nothing has to survive shell quoting. The model
 # is an id the account exposes, listed by --list. Mode is plan or build.
 # Without --mode the script reads the agent of the current OpenCode session and
 # maps plan to plan, everything else to build.
+#
+# Timeout bounds the run: agy stops the turn and the script reports what came
+# out of it. The default is 30 minutes, and ANTIGRAVITY_TIMEOUT sets it.
 #
 # This script lives next to the plugin that runs it. The working directory is
 # the project the session is in, not the directory this script is installed
@@ -49,6 +52,7 @@ export ANTIGRAVITY_DEPTH=1
 mode=""
 model=""
 effort=""
+timeout=""
 list=0
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -62,6 +66,10 @@ while [ $# -gt 0 ]; do
       ;;
     --effort)
       effort="${2:-}"
+      shift 2
+      ;;
+    --timeout)
+      timeout="${2:-}"
       shift 2
       ;;
     --list)
@@ -125,6 +133,8 @@ if [ -n "$effort" ]; then
   esac
 fi
 
+timeout="${timeout:-${ANTIGRAVITY_TIMEOUT:-30m}}"
+
 task=$(cat)
 if [ -z "${task//[[:space:]]/}" ]; then
   echo "antigravity: empty task on stdin" >&2
@@ -143,7 +153,27 @@ if [ -f "$lock" ]; then
   fi
 fi
 printf '%s' "$$" > "$lock"
-trap 'rm -f "$lock"' EXIT
+
+# The traps go up right after the lock, so the lock is released however the
+# script ends.
+out_file=""
+err_file=""
+agy_pid=""
+
+cleanup() {
+  rm -f "$lock" ${out_file:+"$out_file"} ${err_file:+"$err_file"}
+}
+
+# Stops agy, so it does not keep working on the project after the caller has
+# given up on the delegation.
+stop() {
+  if [ -n "$agy_pid" ] && kill -0 "$agy_pid" 2> /dev/null; then
+    kill "$agy_pid" 2> /dev/null || true
+  fi
+}
+
+trap cleanup EXIT
+trap 'stop; exit 143' INT TERM HUP
 
 # agy spells the acting mode accept-edits. The account has no "auto" mode, so
 # asking for it prints a warning and falls back to the default.
@@ -152,13 +182,20 @@ if [ "$mode" = plan ]; then
   agy_mode=plan
 fi
 
-args=(-p "$task" --model "$model" --mode "$agy_mode" --dangerously-skip-permissions --output-format json)
+args=(-p "$task" --model "$model" --mode "$agy_mode" --dangerously-skip-permissions --output-format json --print-timeout "$timeout")
 if [ -n "$effort" ]; then
   args+=(--effort "$effort")
 fi
 
+# agy runs in the background so the traps below can stop it. A signal that
+# reaches only this shell leaves agy behind, still writing to the project.
+out_file=$(mktemp)
 err_file=$(mktemp)
-raw=$(agy "${args[@]}" 2>"$err_file") || true
+
+agy "${args[@]}" > "$out_file" 2> "$err_file" &
+agy_pid=$!
+wait "$agy_pid" || true
+raw=$(cat "$out_file")
 
 # agy prints a banner before the JSON on some failures, so take the last line
 # that starts like an object.
@@ -167,20 +204,23 @@ if [ -z "$json" ]; then
   # No JSON at all means agy died before answering. Its stderr says why.
   cat "$err_file" >&2
   printf '%s\n' "$raw" >&2
-  rm -f "$err_file"
   echo "antigravity: agy returned no JSON" >&2
   exit 1
 fi
 
-status=$(jq -r '.status // "ERROR"' <<< "$json" 2>/dev/null || echo ERROR)
+status=$(jq -r '.status // "ERROR"' <<< "$json" 2> /dev/null || echo ERROR)
 if [ "$status" != SUCCESS ]; then
   # The reason goes to stderr. The caller reads stderr when the exit code is
-  # not zero, and stdout is the answer on success.
-  jq -r '.error // "antigravity: agy failed without an error message"' <<< "$json" >&2 ||
-    cat "$err_file" >&2
-  rm -f "$err_file"
+  # not zero, and stdout is the answer on success. A run that answered before
+  # it failed keeps the answer, so the work is not lost.
+  reason=$(jq -r '.error // "antigravity: agy failed without an error message"' <<< "$json" 2> /dev/null || echo "antigravity: agy failed without an error message")
+  partial=$(jq -r '.response // empty' <<< "$json" 2> /dev/null || true)
+  if [ -n "$partial" ]; then
+    printf '%s\n\nOutput before the failure:\n%s\n' "$reason" "$partial" >&2
+  else
+    printf '%s\n' "$reason" >&2
+  fi
   exit 1
 fi
 
-rm -f "$err_file"
 jq -r '.response' <<< "$json"
