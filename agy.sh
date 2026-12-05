@@ -2,8 +2,9 @@
 #
 # Delegate a task to a model through the local Antigravity CLI.
 #
-#   echo "review the chart wiring" | ./agy.sh --model claude-opus-4-6-thinking --mode plan
-#   ./agy.sh --model gemini-3.8-flash --effort low --timeout 30m < task.md
+#   echo "review the chart wiring" | ./agy.sh --model claude-opus-5-5-high --mode plan
+#   ./agy.sh --model gemini-4-neon-high --effort low --timeout 30m < task.md
+#   ./agy.sh --model gemini-pro-orchestrator --mode plan < task.md
 #   ./agy.sh --list
 #
 # The task comes from stdin so nothing has to survive shell quoting. The model

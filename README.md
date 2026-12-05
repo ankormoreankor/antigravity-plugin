@@ -6,11 +6,11 @@ An OpenCode plugin that delegates a task to any model the Antigravity account ex
 
 Three ways to reach the same delegation, one per model family:
 
-- `/opus <task>`, `/sonnet <task>`, `/gemini <task>`, `/gpt <task>` run the task.
-- A message starting with `Opus:`, `Sonnet:`, `Gemini:` or `GPT:` runs the task. The prompt hook rewrites the prefix into a tool call before the prompt is admitted, so the model does not have to remember a rule.
-- The model itself can call `ask_opus`, `ask_sonnet`, `ask_gemini`, `ask_gpt`, or `ask_model` with any model id.
+- `/opus <task>`, `/sonnet <task>`, `/neon <task>`, `/carbon <task>`, `/hydrogen <task>`, `/orchestrator <task>` run the task.
+- A message starting with `Opus:`, `Sonnet:`, `Neon:`, `Carbon:`, `Hydrogen:` or `Orchestrator:` runs the task. The prompt hook rewrites the prefix into a tool call before the prompt is admitted, so the model does not have to remember a rule.
+- The model itself can call `ask_opus`, `ask_sonnet`, `ask_neon`, `ask_carbon`, `ask_hydrogen`, `ask_orchestrator`, or `ask_model` with any model id.
 
-The tools are `ask_opus`, `ask_sonnet`, `ask_gemini`, `ask_gpt` and `ask_model`. The model works on the project the session is in, not on the directory this plugin was installed from.
+The tools are `ask_opus`, `ask_sonnet`, `ask_neon`, `ask_carbon`, `ask_hydrogen`, `ask_orchestrator` and `ask_model`. The model works on the project the session is in, not on the directory this plugin was installed from.
 
 The mode comes from the session's agent: Plan mode gets `--mode plan` and the model only plans, Build mode gets `--mode accept-edits` and the model acts.
 
@@ -22,13 +22,13 @@ The progress line says `with plan` when the plan came along. A task that already
 
 ## Effort
 
-Antigravity names its models after the model and the thinking effort, so `gemini-3.8-flash-low` is Gemini at low effort and `claude-opus-4-6-thinking` is Claude Opus with thinking on. A delegation without an effort runs at the effort Antigravity picks for that model.
+Antigravity names its models after the model and the thinking effort, so `gemini-4-neon-low` is Gemini 4 Neon at low effort and `claude-opus-5-5-high` is Claude Opus 5.5 at high effort. A delegation without an effort runs at the effort Antigravity picks for that model.
 
 Effort can be named in three places, all reaching the same resolution:
 
 ```
-Gemini low: review the chart wiring     # in a message
-/gemini low review the chart wiring     # as a command
+Neon low: review the chart wiring        # in a message
+/neon low review the chart wiring        # as a command
 ```
 
 The third path is the `effort` argument on the tools, which the model fills in when you ask for a particular effort in plain language.
@@ -37,16 +37,35 @@ When the family lists ids with an effort in their name, the matching id is used 
 
 ## Models
 
-The plugin reads the account's model list and keeps it in the plugin storage, refreshing it every half hour. A family takes the newest id it matches, so a new Antigravity version is picked up on its own. A family whose ids all name an effort runs at the highest one it has, which is where Antigravity puts the plain alias as well: `gemini-3.8-flash` resolves to `gemini-3.8-flash-high`.
+The plugin reads the account's model list and keeps it in the plugin storage, refreshing it every half hour. A family takes the newest id it matches, so a new Antigravity version is picked up on its own. A family whose ids all name an effort runs at the highest one it has, which is where Antigravity puts the plain name as well: the Neon family defaults to `gemini-4-neon-xhigh`.
 
 | Family | Matches | Configured fallback |
 | --- | --- | --- |
-| opus | `claude-opus*` | `claude-opus-4-6-thinking` |
-| sonnet | `claude-sonnet*` | `claude-sonnet-4-6` |
-| gemini | `gemini*` | `gemini-3.8-flash` |
-| gpt | `gpt-oss*` | `gpt-oss-120b-medium` |
+| opus | `claude-opus*` | `claude-opus-5-5-high` |
+| sonnet | `claude-sonnet*` | `claude-sonnet-5-5-high` |
+| neon | `gemini-4-neon*` | `gemini-4-neon-high` |
+| carbon | `gemini-4-carbon*` | `gemini-4-carbon-high` |
+| hydrogen | `gemini-4-hydrogen*` | `gemini-4-hydrogen-high` |
+| orchestrator | `gemini-pro-orchestrator` (exact) | `gemini-pro-orchestrator` |
 
 The fallback id is used when the model list cannot be read.
+
+The account no longer lists GPT-OSS, so there is no `/gpt` command and no `ask_gpt` tool. Any id the account exposes is still reachable through `ask_model`.
+
+## Orchestrator
+
+`gemini-pro-orchestrator` is Antigravity's plan-and-execute model. By default a planner writes the plan and Gemini 4 Hydrogen executes it. The planner is chosen by the id: `gemini-pro-orchestrator-neon`, the plain `gemini-pro-orchestrator` (Carbon), or `gemini-pro-orchestrator-argon`. Both roles default to high effort.
+
+Use it for work that spans several files or steps and benefits from a written plan before edits: broad refactors, feature work across a module, an investigation that turns into a sequence of changes. Skip it for a quick question, a single-file edit, or a task whose plan you already have; `/hydrogen` or `/carbon` gets there faster and spends less quota.
+
+From `agy`:
+
+```sh
+agy -p "Add rate limiting to the API" --model gemini-pro-orchestrator --mode plan
+agy -p "Add rate limiting to the API" --model gemini-pro-orchestrator --mode accept-edits
+```
+
+From the plugin, use `/orchestrator <task>`, the `Orchestrator: <task>` prefix, or `ask_model` with one of the planner ids.
 
 ## Install
 
@@ -55,7 +74,7 @@ Registered as a path in the global OpenCode config, so it loads in every project
 ```jsonc
 // ~/.config/opencode/opencode.jsonc
 {
-  "plugins": ["/Users/ankormoreankor/work/antigravity-plugin"]
+  "plugins": ["/absolute/path/to/antigravity-plugin"]
 }
 ```
 
@@ -67,7 +86,7 @@ The plugin takes one option, `timeout`, in minutes. It bounds a delegation, so a
 {
   "plugins": [
     {
-      "package": "/Users/ankormoreankor/work/antigravity-plugin",
+      "package": "/absolute/path/to/antigravity-plugin",
       "options": { "timeout": 30 }
     }
   ]

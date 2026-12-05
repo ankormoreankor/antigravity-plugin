@@ -248,7 +248,7 @@ export default Plugin.define({
               type: "string",
               description: models.length
                 ? `The model id. One of: ${models.map((model) => model.id).join(", ")}.`
-                : "The model id, for example gemini-3.8-flash or claude-opus-4-6-thinking.",
+                : "The model id, for example gemini-4-neon-high or claude-opus-5-5-high.",
             },
             effort: {
               type: "string",
@@ -267,7 +267,7 @@ export default Plugin.define({
       })
     })
 
-    // "Opus: <task>" is a convention, not a command. The hook turns it into a
+    // "Neon: <task>" is a convention, not a command. The hook turns it into a
     // direct instruction before the prompt is admitted, so the model does not
     // have to remember a rule.
     await ctx.session.hook("prompt", (event) => {
@@ -290,7 +290,7 @@ export default Plugin.define({
           description: `Delegate a task to ${family.label} through the Antigravity CLI`,
           execute: async ({ sessionID, prompt, delivery }) => {
             // The first word of the arguments may name an effort, as in
-            // "/gemini low review the chart wiring".
+            // "/neon low review the chart wiring".
             const { effort, task } = splitEffort(prompt.text)
             await ctx.session.prompt({
               ...prompt,

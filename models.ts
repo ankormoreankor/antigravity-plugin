@@ -1,8 +1,8 @@
 // The model catalogue and the rules that turn a family into a model id.
 //
 // Antigravity names its models after the model and the thinking effort, so
-// "gemini-3.8-flash-low" is Gemini at low effort and "claude-opus-4-6-thinking"
-// is Claude Opus with thinking on. The rules here split those two parts apart
+// "gemini-4-neon-low" is Gemini 4 Neon at low effort and "claude-opus-5-5-high"
+// is Claude Opus 5.5 at high effort. The rules here split those two parts apart
 // so a family can be asked for a specific effort.
 
 export const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const
@@ -32,28 +32,44 @@ export const FAMILIES: Family[] = [
     label: "Claude Opus",
     aliases: ["opus"],
     pattern: /^claude-opus/,
-    fallback: "claude-opus-4-6-thinking",
+    fallback: "claude-opus-5-5-high",
   },
   {
     key: "sonnet",
     label: "Claude Sonnet",
     aliases: ["sonnet"],
     pattern: /^claude-sonnet/,
-    fallback: "claude-sonnet-4-6",
+    fallback: "claude-sonnet-5-5-high",
   },
   {
-    key: "gemini",
-    label: "Gemini",
-    aliases: ["gemini"],
-    pattern: /^gemini/,
-    fallback: "gemini-3.8-flash",
+    key: "neon",
+    label: "Gemini 4 Neon",
+    aliases: ["neon"],
+    pattern: /^gemini-4-neon/,
+    fallback: "gemini-4-neon-high",
   },
   {
-    key: "gpt",
-    label: "GPT-OSS",
-    aliases: ["gpt-oss", "gpt"],
-    pattern: /^gpt-oss/,
-    fallback: "gpt-oss-120b-medium",
+    key: "carbon",
+    label: "Gemini 4 Carbon",
+    aliases: ["carbon"],
+    pattern: /^gemini-4-carbon/,
+    fallback: "gemini-4-carbon-high",
+  },
+  {
+    key: "hydrogen",
+    label: "Gemini 4 Hydrogen",
+    aliases: ["hydrogen"],
+    pattern: /^gemini-4-hydrogen/,
+    fallback: "gemini-4-hydrogen-high",
+  },
+  {
+    // The plain id is the Carbon planner and the one agy uses by default.
+    // The -neon and -argon planners stay reachable through ask_model.
+    key: "orchestrator",
+    label: "Orchestrator",
+    aliases: ["orchestrator"],
+    pattern: /^gemini-pro-orchestrator$/,
+    fallback: "gemini-pro-orchestrator",
   },
 ]
 
